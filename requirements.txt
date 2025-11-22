@@ -1,0 +1,25 @@
+# web api
+fastapi
+uvicorn[standard]
+pydantic>=2
+
+# http client for LLM calls (Groq / others)
+httpx
+
+# env + settings
+python-dotenv
+
+# db layer (will be used soon)
+SQLAlchemy
+psycopg[binary]
+pgvector
+
+# embeddings + basic NLP (Phase 1B+; okay to install now)
+sentence-transformers
+
+# testing
+pytest
+pytest-asyncio
+
+# groq 
+groq
