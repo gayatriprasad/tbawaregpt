@@ -1,12 +1,20 @@
-from fastapi import FastAPI, Depends
-from pydantic import BaseModel
+import logging
+
+from fastapi import FastAPI, Depends, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.db.database import SessionLocal
 from backend.kb.retrieval import search_similar
 
 app = FastAPI(title="TBawareGPT API")
+app.mount("/app", StaticFiles(directory="frontend", html=True), name="frontend")
 
+logger = logging.getLogger(__name__)
 
 DISCLAIMER_TEXT = (
     "This tool is for TB education only. It cannot provide patient-specific "
@@ -16,7 +24,7 @@ DISCLAIMER_TEXT = (
 
 class ChatRequest(BaseModel):
     user_id: str | None = None
-    message: str
+    message: str = Field(..., min_length=1, max_length=2000)
 
 
 class ChatResponse(BaseModel):
@@ -30,6 +38,23 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "Invalid request payload", "errors": exc.errors()},
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error", exc_info=exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error"},
+    )
 
 
 @app.get("/")

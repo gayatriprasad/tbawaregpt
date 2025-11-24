@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TBawareGPT</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f7f7f7;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      padding: 10px 16px;
+      background: #1f2937;
+      color: #f9fafb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 {
+      font-size: 18px;
+      margin: 0;
+    }
+    header span {
+      font-size: 12px;
+      opacity: 0.8;
+    }
+    #container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px;
+      gap: 8px;
+    }
+    #chat {
+      flex: 1;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 12px;
+      overflow-y: auto;
+      border: 1px solid #e5e7eb;
+    }
+    .msg {
+      margin-bottom: 10px;
+    }
+    .msg span.role {
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .msg span.role.user {
+      color: #1d4ed8;
+    }
+    .msg span.role.bot {
+      color: #047857;
+    }
+    .msg div.text {
+      white-space: pre-wrap;
+      font-size: 14px;
+      margin-top: 2px;
+    }
+    #input-area {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+    }
+    #message {
+      flex: 1;
+      resize: vertical;
+      min-height: 50px;
+      max-height: 120px;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: none;
+      background: #2563eb;
+      color: #f9fafb;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    #disclaimer {
+      font-size: 11px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+    #status {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>TBawareGPT</h1>
+      <span>Educational TB assistant &mdash; NOT for diagnosis or treatment</span>
+    </div>
+    <div id="status">Ready</div>
+  </header>
+  <div id="container">
+    <div id="chat"></div>
+    <div id="disclaimer">
+      This tool is for TB education only. It cannot provide patient-specific medical advice, diagnosis,
+      or treatment recommendations.
+    </div>
+    <div id="input-area">
+      <textarea id="message" placeholder="Ask a TB education question..."></textarea>
+      <button id="send-btn">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById('chat');
+    const msgEl = document.getElementById('message');
+    const sendBtn = document.getElementById('send-btn');
+    const statusEl = document.getElementById('status');
+
+    function addMessage(role, text) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'msg';
+
+      const roleSpan = document.createElement('span');
+      roleSpan.className = 'role ' + (role === 'user' ? 'user' : 'bot');
+      roleSpan.textContent = role === 'user' ? 'You' : 'TBawareGPT';
+
+      const textDiv = document.createElement('div');
+      textDiv.className = 'text';
+      textDiv.textContent = text;
+
+      wrapper.appendChild(roleSpan);
+      wrapper.appendChild(textDiv);
+      chatEl.appendChild(wrapper);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const text = msgEl.value.trim();
+      if (!text) return;
+
+      addMessage('user', text);
+      msgEl.value = '';
+      msgEl.focus();
+
+      sendBtn.disabled = true;
+      statusEl.textContent = 'Sending...';
+
+      try {
+        const resp = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text })
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          const msg = err.detail || 'Error from server';
+          addMessage('bot', '[Error] ' + msg);
+        } else {
+          const data = await resp.json();
+          addMessage('bot', data.reply + '\n\n[Disclaimer] ' + data.disclaimer);
+        }
+      } catch (e) {
+        addMessage('bot', '[Error] Could not reach server.');
+      } finally {
+        sendBtn.disabled = false;
+        statusEl.textContent = 'Ready';
+      }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    msgEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
