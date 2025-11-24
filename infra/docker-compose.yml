@@ -1,0 +1,22 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+psycopg://tbaware:tbaware@db:5432/tbaware
+    depends_on:
+      - db
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: tbaware
+      POSTGRES_PASSWORD: tbaware
+      POSTGRES_DB: tbaware
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./db-init.sql:/docker-entrypoint-initdb.d/db-init.sql
